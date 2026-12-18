@@ -1,10 +1,13 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "consequence-learning"
 version = "0.1.0"
+authors = [{name = "Kai Yin", email = "Kai@chiralight.com"}]
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
 description = "Deterministic visual control with Gated DeltaNet-2 and GRUs"
 readme = "README.md"
 requires-python = ">=3.12"

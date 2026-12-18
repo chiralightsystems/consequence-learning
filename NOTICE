@@ -1,0 +1,32 @@
+Consequence Learning for Adaptive World Models
+Copyright 2026 Kai Yin
+Contact Kai@chiralight.com
+
+The original source code, configuration files and five model checkpoints
+listed in the release manifest are licensed under the Apache License,
+Version 2.0. See LICENSE and https://www.apache.org/licenses/LICENSE-2.0.
+
+The manuscript (including its LaTeX source and PDF) and original figures,
+including docs/loop.png and docs/pusht-comparison.png, are licensed under
+Creative Commons Attribution 4.0 International (CC BY 4.0).
+https://creativecommons.org/licenses/by/4.0/
+
+Suggested credit for the paper and figures
+Kai Yin (2026). Consequence Learning for Adaptive World Models. CC BY 4.0.
+https://github.com/chiralightsystems/consequence-learning
+
+Data and simulator credits
+
+We selected and replayed Push-T demonstrations from PhysiCalWorld
+(Luo et al.) to generate training frames and targets.
+https://huggingface.co/datasets/physical-world/physical-world-dataset-release
+
+We generated Cube-Single training demonstrations with the OGBench
+scripted expert (Park et al.) and converted 50 tasks from the H-JEPA
+release (Zhang et al.) for evaluation.
+https://github.com/seohongpark/ogbench
+https://huggingface.co/datasets/jepa-world-models/h-jepa
+
+The PhysiCalWorld and H-JEPA dataset releases are licensed under CC BY 4.0.
+https://creativecommons.org/licenses/by/4.0/
+Third-party material remains subject to its original terms.

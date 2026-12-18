@@ -70,25 +70,25 @@
 \begin{document}
 \maketitle
 \begin{abstract}
-Can predicting the consequences of a command help a robot choose its next move?
-We train a GDN-2/GRU controller to imitate demonstrations and predict the next
-observation from a shared state. We test Push-T on 150 starts across 15 unseen
-centers of mass, allowing up to six times the demonstration length. At 5,120
-updates a controller trained on commands and STOP reaches 50 of 150 goals.
-Adding kinematic prediction raises that count to 150. The controller correctly
-recognizes completion on its first STOP request in 117 trials. With next-frame
-prediction the controller reaches 144 goals after 8,192 updates. The same design
-reaches all 50 Cube-Single goals after 256 updates.
-On an RTX 5070 the RGB-trained policies return a new command in a median
-5.65\,ms for Push-T and 6.59\,ms for Cube. The next observation supplies a
-self-supervised target even when the action fails.
+Does predicting the next observation help a robot choose its next command?
+We trained a GDN-2/GRU controller on Push-T demonstrations and tested it on
+150 starts across 15 unseen centers of mass. Each trial allowed up to six times
+the demonstration length. After 5,120 updates on identical batches, the controller
+reached 50 goals with command and STOP supervision alone, 137 with next-frame
+prediction and 150 with kinematic prediction. The kinematic policy made a correct
+first STOP request in 117 trials. Continuing the RGB run to 8,192 updates yielded
+144 reaches. On Cube-Single, a separately trained controller reached all 50 goals
+within 30 commands after 256 updates. Visual planners can use predictions to
+score candidate actions at deployment. Our policies use the forecast during training
+and issue one command per observation. Median decision times on an RTX 5070
+were 5.65\,ms for RGB Push-T and 6.59\,ms for Cube-Single.
 \end{abstract}
 
 \section{Introduction}
-In physical AI, robots often handle objects whose dynamics they cannot infer from
-vision alone. Viewed from the side, an opaque mug looks the same whether nearly
-empty or full. The amount of liquid changes its mass and center of mass, altering
-the force and torque needed at the handle to lift and carry the mug upright.
+Robots often handle objects whose dynamics a single image cannot reveal.
+An opaque mug looks the same from the side whether nearly empty or full.
+The amount of liquid changes its mass and center of mass, altering the force
+and torque needed to lift the mug by its handle and keep it upright.
 
 Standard Push-T~\cite{ibc,chi} fixes the center of mass (CoM) within a T-shaped
 block. PhysiCalWorld~\cite{luo} moves it between trials without changing the
@@ -131,27 +131,28 @@ and the same pusher target for 0.2\,s. Dashed lines mark initial poses and orang
 \label{fig:torque}
 \end{figure}
 
-The first push reveals how the block responds~\cite{bohg}. A controller can use
-the observed turn to correct its next push. An imitator relying on recent
-commands~\cite{wen} may miss that correction once the block leaves the range
-of states seen in demonstrations~\cite{ross,mandlekar}.
+The first push reveals how the block responds~\cite{bohg}. A controller that relies
+on recent commands~\cite{wen} may miss the need for a correction when the block
+moves beyond the states seen in demonstrations~\cite{ross,mandlekar}.
 
-We call the joint prediction of a command and its outcome from a shared state
-\emph{consequence learning}. We vary the prediction target in Push-T and apply
-the same recipe to image-guided grasping in Cube-Single. At each tick the controller
-updates its state and issues one deterministic command.
+We call the joint prediction of a command and the next observation from a shared
+state \emph{consequence learning}. Our Push-T experiment asks what forecasting
+adds to imitation. We then compare how often the controller and visual planners
+reach their goals and how quickly each can respond to a new observation.
 
 \clearpage
 \section{Related work}
 Push-Net infers object properties from pushes~\cite{pushnet}. Visual foresight
-predicts outcomes to select actions~\cite{finn,ebert}. PhysiCalWorld~\cite{luo}
-uses a separate interaction to calibrate a world model. Our controller starts
-each trial with empty memory and uses feedback from the task itself.
+predicts outcomes to select actions~\cite{finn,ebert}. LeWorldModel (LeWM)
+scores plans by comparing predicted features with goal features~\cite{lewm}.
+H-JEPA plans through subgoals at several time scales~\cite{zhang}. WARP-JEPA
+learns to propose plans for scoring~\cite{warp}. PhysiCal uses a separate interaction
+to calibrate the model~\cite{luo}.
 
-Earlier policies predict images alongside actions~\cite{ichi,grone}, reconstruct
-observations~\cite{cross} or predict visual features~\cite{seer,flare}. On physical
-Push-T, Wu et al.~\cite{spatial} report 5\% success with actions alone and 65\%
-with future geometry tokens, both without random-play pretraining.
+Policies can also learn to predict images alongside actions~\cite{ichi,grone},
+reconstruct observations~\cite{cross} or predict visual features~\cite{seer,flare}.
+On physical Push-T, Wu et al.~\cite{spatial} report 5\% success with actions alone
+and 65\% with future geometry tokens, both without random-play pretraining.
 
 \section{From observations to commands and forecasts}
 \subsection{One decision per observation}
@@ -165,8 +166,8 @@ command $\hat a_t$, a STOP score $\hat b_t$ and the outcome $\hat y_{t+1}$.
  (\hat a_t,\hat b_t,\hat y_{t+1})=D(u_t).
  \label{eq:model}
 \end{equation}
-The command and forecast share the same features. The expert command serves
-only as a target at this tick. Figures~\ref{fig:loop}--\ref{fig:dec} show the control loop and its components.
+Commands and forecasts come from parallel projections of the same features
+(Figs.~\ref{fig:loop}--\ref{fig:dec}).
 
 
 \tikzset{
@@ -217,9 +218,7 @@ only as a target at this tick. Figures~\ref{fig:loop}--\ref{fig:dec} show the co
 \node[hint] at (346,112) {One move if continuing};
 \node[hint] at (103,112) {Measured feedback};
 \end{tikzpicture}
-\caption{\textbf{Closed-loop control.} Each observation leads to one decision. During
-training, we compare the dashed branch with the recorded outcome.
-During a rollout the simulator supplies the next observation.}
+\caption{\textbf{Closed-loop control.} The forecast trains the policy. Each new measurement guides the next command.}
 \label{fig:loop}
 \end{figure}
 
@@ -232,18 +231,17 @@ The two blocks and final RMSNorm~\cite{rms} account for 11.04M of 31.82M
 deployed Push-T parameters. The RGB branch adds 3.32M during training.
 
 \subsection{Learning from recorded transitions}
-A demonstration provides $T$ transitions $(o_t,a_t,o_{t+1})$, where
-$o_t=(I_t,s_t)$. We teacher-force observations and prior commands and
-backpropagate through the entire episode. This lets prediction errors after
+For each of $T$ demonstrated transitions $(o_t,a_t,o_{t+1})$, $o_t=(I_t,s_t)$,
+we supply the recorded observation and previous command. The current expert
+command is a target. Backpropagation through the full episode lets errors after
 contact update features encoded before contact.
 
-STOP answers whether the task is already complete. Every command carries a
-negative label. At the terminal observation we score only a positive STOP label.
+Each command has a negative STOP label. At the final observation only STOP is scored and its label is positive.
 
-We train from scratch on 16 episodes per update and clip global gradient norm
-at one. Our NorMuon variant~\cite{normuon} updates GRU matrices, the interleaved MLP
-matrices and GDN-2 value projections. AdamW~\cite{adamw} updates the rest.
-Model and sampler seeds are $(17,23)$ for Push-T and $(42,17042)$ for Cube.
+We train from scratch on batches of 16 episodes, clipping the global gradient
+norm at one. Our NorMuon variant~\cite{normuon} updates GRU and interleaved
+MLP matrices and GDN-2 value projections. AdamW~\cite{adamw} updates the
+rest. Model and sampler seeds are $(17,23)$ for Push-T and $(42,17042)$ for Cube.
 
 \clearpage
 \begingroup
@@ -393,8 +391,8 @@ simulator~\cite{luo} the CoM stays fixed within each episode. Across episodes,
 the CoM varies while total mass and moment of inertia stay constant.
 
 The controller sees a $112\times112$ RGB frame, disk position and velocity,
-its previous target and the goal pose. We encode the goal as two coordinates
-and the sine and cosine of the desired heading.
+the previous position command and the block's goal pose. We encode the goal
+as two coordinates and the sine and cosine of the desired heading.
 
 Every 100\,ms the controller sets a position target for a 100\,Hz proportional--derivative
 servo. The disk is kinematic and can follow the same path with or without contact.
@@ -404,9 +402,9 @@ coordinates, contact forces or mass parameters.
 \subsection{Isolating the training signal}
 We select 9,139 successful demonstrations from the PhysiCalWorld release,
 spanning 135 CoM placements and command noise up to 2.5\,px standard deviation.
-Across three runs we match initial controller weights, batch order, control loss
-coefficients and learning rates through update 5,120. All learn the two command
-coordinates and STOP. We vary only the consequence target.
+Across three runs we match the initial weights of all shared layers, batch order,
+control loss coefficients and learning rates through update 5,120. All runs learn
+the two command coordinates and STOP. We vary the additional prediction target.
 \begin{equation}
  \mathcal{L}=\frac{2L_{xy}+L_{\rm stop}}{15}+
  \begin{cases}
@@ -435,11 +433,11 @@ $5\times10^{-5}$ through 6,144, $2.5\times10^{-5}$ through 7,168 and $10^{-5}$ t
 8,192. Training and evaluation took four hours on one RTX 5070.
 
 \subsection{A whole-task test}\label{sec:whole}
-We test ten starts for each of 15 held-out CoM placements, five in the crossbar
-and ten in the stem. Each of the 150 trials begins with empty memory and a
-single command holding the disk at its initial position. The controller then acts
-without a calibration sequence. The reference demonstration sets the time budget
-$D$ of 39--284 commands, including the hold. Any path to the goal counts.
+We test 15 held-out CoM placements, five in the crossbar and ten in the stem,
+with ten starts per placement. Each trial begins with empty memory and a
+single command holding the disk at its initial position. All subsequent commands
+use feedback from this trial alone. The reference demonstration length $D$
+ranges from 39 to 284 commands. The budget includes the initial hold.
 
 A \emph{reach} occurs when the block covers more than 95\% of the target area.
 We count first reaches by $D$, $2D$, $3D$ and $6D$ on the same trajectory.
@@ -449,15 +447,23 @@ scores the first STOP request separately.
 
 \clearpage
 \section{Reaching the goal under hidden dynamics}
-The kinematic controller reached \textbf{150 of 150 goals}, the RGB controller
-\textbf{144} and the control baseline \textbf{50}. Both variants retained all 50 baseline successes. At every unseen CoM placement the
-RGB controller succeeded at least nine times in ten (Fig.~\ref{fig:gap}).
+\subsection{What does consequence supervision add?}\label{sec:matched}
+After \textbf{5,120 updates} on identical batches, the controller reached
+\textbf{50 of 150} goals by $6D$ with command and STOP supervision alone,
+\textbf{137} with next-frame prediction and \textbf{150} with kinematic prediction.
+On the same starts, RGB gained 89 successes and lost two relative to the baseline.
+
+Over the final 100 matched batches, command MSE averaged 0.000607 for
+control alone, 0.000537 for RGB and 0.000321 for kinematics.
+
+\subsection{How many commands does each policy need?}
+At 8,192 updates, the RGB controller reached 144 goals, including all 50 baseline
+successes. It succeeded on at least nine of ten starts at each held-out CoM.
 
 \begin{table}[!ht]
 \centering
-\caption{\textbf{Push-T goals reached out of 150.} For each training target we report the
-checkpoint with the most clean reaches at $6D$. Columns count first reaches within
-each budget. All three policies learn commands and STOP.}
+\caption{\textbf{Push-T goals reached out of 150.} For each target we show the checkpoint
+with the most clean reaches at $6D$. Counts are cumulative. Control includes commands and STOP.}
 \label{tab:push}
 {\resultsfont
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
@@ -507,15 +513,14 @@ Control + kinematics & 5,120 & 40 & 133 & 148 & \textbf{150} & \textbf{149}\\
 \fill[Ink] (279,3) -- (282,-2.5) -- (276,-2.5) -- cycle;
 \node[anchor=west,text=Ink] at (293,0) {Control + kinematics};
 \end{tikzpicture}
-\caption{\textbf{How much time do the controllers need?} (A) Each step marks a first reach on
-a clean trial. (B) Each group uses the same ten starts across all three policies at $6D$.}
+\caption{\textbf{Time to first reach for the checkpoints in Table~\ref{tab:push}.}
+(A) Cumulative reaches by multiples of $D$. (B) Goals reached at $6D$ on the same ten starts per CoM.}
 \label{fig:gap}
 \end{figure}
 
-Doubling the time budget let the RGB controller reach 85 more goals. Extending
-it to $6D$ added another nine. At a common limit of 200 commands, before any
-$6D$ timeout, RGB reached 122 goals, kinematics 115 and control alone nine.
-The kinematic controller reached every goal within 388 commands.
+Extending the budget from $D$ to $2D$ added 85 RGB reaches, and extending
+it to $6D$ added nine more. At a fixed 200 commands, RGB reached 122 goals,
+kinematics 115 and control alone nine. Kinematics reached all 150 within 388 commands.
 
 The initial hold left the physical state unchanged on 133 starts. RGB solved 127
 of these and all 17 starts where the block moved during settling.
@@ -524,20 +529,10 @@ Adding pusher bias and correlated jitter (0.5\,px standard deviation each),
 filtered velocity error, a fixed camera pattern, row drift and correlated sensor
 noise gave 148 reaches for RGB and 149 for kinematics.
 
-\subsection{What does consequence supervision add?}\label{sec:matched}
-At \textbf{5,120 updates} on identical batches, control alone reached 50 goals.
-Predicting the next frame raised that count to \textbf{137}, a net gain of 87.
-RGB solved 89 starts the baseline missed and lost two the baseline solved.
-Predicting kinematics raised the count to \textbf{150}.
-
-The difference also appeared in command prediction. Over the final 100 matched
-batches, command MSE averaged 0.000607 for control alone, 0.000537 for RGB
-and 0.000321 for kinematics.
-
 \clearpage
 \section{Recognizing when the task is complete}\label{sec:done}
-The command head chooses the next move. STOP judges whether the last move
-achieved the goal. A block can look aligned and still fall short of the threshold.
+A controller can reach the goal after requesting STOP too early. We therefore
+score its first request separately from any later retries.
 
 \begin{figure}[!ht]
 \centering
@@ -594,8 +589,8 @@ The command baseline peaked at 40.3\% coverage over its full 660-command budget.
 \begin{table}[!ht]
 \centering
 \caption{\textbf{First STOP requests in 150 clean trials at $6D$.} Early means before any reach,
-correct means above threshold, and late means after losing coverage. The accepted
-count includes retries after the evaluator rejects an early request.}
+correct means above threshold, and late means after losing coverage. The final column
+counts all trials with an accepted STOP, including retries.}
 \label{tab:done}
 {\resultsfont
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
@@ -612,7 +607,7 @@ Control + kinematics & 5,120 & 33 & 117 & 0 & 0 & \textbf{149}\\
 RGB made 15 more correct first requests than kinematics despite reaching six
 fewer goals. Its 11 early requests all fell between 94.4\% and 95\% coverage.
 Of the kinematic controller's 33 early requests, 30 fell within one percentage
-point of the threshold. All 33 trials reached the goal a median of 19 commands later.
+point of the threshold. All 33 trials reached the goal, with a median delay of 19 commands.
 
 \clearpage
 \section{What the controller predicts}
@@ -734,33 +729,36 @@ entire prediction, clipping RGB values to $[0,1]$ without applying the mask.}
 \label{fig:pixels}
 \end{figure}
 
-Across the 122 commands after the hold, the loss mask covered 17.7\% of the
-frame on average. Within that region the forecast beat copying on 101 commands
-and cut MSE by 39\%, from 0.00563 to 0.00343. Copying won on full-frame MSE.
+Across 122 commands after the hold, the mask covered 17.7\% of the frame
+on average. Within the mask, forecasting gave lower MSE than copying the
+current frame on 101 commands, reducing mean error by 39\% from 0.00563
+to 0.00343. Over the full frame, copying gave lower MSE.
 
 Seven of eight weights feeding green are positive. The blue bias is $-0.275$.
 Clipping negative blue values in 69\% of unscored pixels favors green and yellow.
 
 \clearpage
 \section{From pushing to grasping}
-After 256 updates the same 512-wide design reached \textbf{50 of 50 Cube-Single
-goals} in 15--20 commands each. With the data ready, startup, training and
-evaluation took 6 minutes 46 seconds on one RTX 5070.
+We trained a new controller from scratch for Cube-Single using the same
+512-wide design. At update 256 it reached \textbf{50 of 50 goals} in 15--20 commands.
+With the data ready, startup, training and evaluation took 6 minutes 46 seconds
+on one RTX 5070.
 
 \subsection{An image goal and a different robot}
-A robot arm must grasp a cube and move it to a position shown in a goal image.
-We evaluate on 50 tasks released by Zhang et al.~\cite{zhang} using their version
-of stable-worldmodel~\cite{stablewm} with MuJoCo~\cite{mujoco}. For training we
-collected 1,024 successes from OGBench's scripted expert~\cite{og} on separate
-seeds. Each segment spans 19 commands around grasp onset and ends at its goal image.
+A robot arm must move a cube to the position shown in a goal image. We use
+the 50 start and goal pairs released by Zhang et al.~\cite{zhang} with their version
+of stable-worldmodel~\cite{stablewm} and MuJoCo~\cite{mujoco}. On separate seeds
+we collected 1,024 successful grasps from OGBench's scripted expert~\cite{og}.
+Each training segment spans 19 commands around grasp onset. Its final frame
+serves as the goal.
 
 The same encoder processes the current image and the goal image separately
 at $224\times224$. We cache the goal features for the episode and combine them
 with each new frame's features, the previous command and 20 standardized
 measurements of the joints, end effector, gripper and finger contact.
 Cube coordinates are hidden. Commands specify displacement, yaw and grip.
-We sum the MSEs for actions, standardized next robot measurements and the
-full next frame, plus 0.04 times STOP MSE. We train from scratch at $2\times10^{-4}$.
+We train at $2\times10^{-4}$ and sum the MSEs for actions, standardized next
+robot measurements and the full next frame, plus 0.04 times STOP MSE.
 
 \begin{table}[!ht]
 \centering
@@ -777,35 +775,38 @@ average the final 32 updates. Command count is the mean over 50 trials.}
 \end{tabular*}\par}
 \end{table}
 
-Each trial allows 30 commands and ends when the cube comes within 4\,cm
-of its target, regardless of release or STOP. The controller requested STOP on
-three of the 50 goal frames. In one of those trials it had also requested STOP earlier.
+A trial succeeds when the cube comes within 4\,cm of its target in at most
+30 commands. Neither release nor STOP is required. The controller requested
+STOP on three goal frames, twice as its first request.
 
-\subsection{Comparison with visual planning}
+\subsection{Visual planning on the same 30-command task}
 \begin{table}[!ht]
 \centering
-\caption{\textbf{Published context for the 30-command Cube task.} Three-seed means with standard
-errors. Best reported depth or variant in Zhang et al.~\cite{zhang}, Fig.~6, and Li et al.~\cite{warp}, Table~1.}
+\caption{\textbf{Published Cube-Single success rates.} Mean and standard error over three
+seeds for the best depth or variant reported in Zhang et al.~\cite{zhang}, Fig.~6, and Li et al.~\cite{warp}, Table~1.}
 \label{tab:prior}
 {\resultsfont
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lcccc@{}}
 \toprule
-\thd{Planner} & LeWM~\cite{lewm} & HWM~\cite{hwm} & H-JEPA~\cite{zhang} & WARP-JEPA~\cite{warp}\\
+\thd{Planner} & LeWM~\cite{lewm} & HWM (3 levels)~\cite{hwm} & H-JEPA (4 levels)~\cite{zhang} & WARP-JEPA (MM)~\cite{warp}\\
 \midrule
 \thd{Success (\%)} & $32.0\pm6.1$ & $53.3\pm5.2$ & $62.7\pm2.4$ & $80.7\pm2.9$\\
 \bottomrule
 \end{tabular*}\par}
 \end{table}
 
-The planners in Table~\ref{tab:prior} use image goals and train on longer
-trajectories. Our controller also receives robot telemetry and trains on
-grasp-centered demonstrations. Li et al.~\cite{warp} report 1.18\,s per episode
-for their best Cube variant on the first ten tasks, including simulation on an H200
-(Table~S7).
+The studies share 50 image goals and a 30-command budget.
+Zhang et al.~\cite{zhang} train on 9,800 episodes of 200 steps each and plan from
+images. Our 50/50 result comes from one training run with robot telemetry
+and grasp-centered demonstrations.
 
-Two other Cube protocols also yield perfect scores. LeWAM reports 100\% with
-a 50-command budget~\cite{lewam}, and INTACT-Direct reaches 100\% on the
-LeWM image-goal protocol~\cite{intact}.
+The choice of planner also matters. With the same frozen two-level H-JEPA
+models, Li et al.~\cite{warp} report 48.0\% success with online gradient descent
+and 80.7\% with WARP-JEPA's learned proposals. Their two-level MLP planner took
+1.18\,s per episode on the first ten tasks, including simulation on an H200 (Table~S7).
+
+Other Cube protocols also yield 100\% success. LeWAM uses a 50-command
+budget~\cite{lewam}, and INTACT-Direct uses the LeWM image-goal protocol~\cite{intact}.
 
 \clearpage
 \subsection{Successful grasps with indistinct forecasts}
@@ -1031,9 +1032,8 @@ B & 0.11811 & 0.00315 & 16 & 107.2\,mm & 37.7\,mm\\
 \draw[Rust,line width=1.4pt,dashed] (17.2,166)--(18.1,166);
 \node[anchor=west,text=Rust] at (18.3,166) {B};
 \end{tikzpicture}
-\caption{\textbf{All 50 trajectories.} Each line ends at the first successful placement. The
-median distance fell from 101.9\,mm at reset to 31.2\,mm at completion. The last
-trial to finish still had ten commands to spare.}
+\caption{\textbf{Distance to the goal in all 50 trials.} Each line ends at the first entry into the
+40\,mm goal region. The median distance fell from 101.9\,mm at reset to 31.2\,mm at completion.}
 \label{fig:cube-distance}
 \end{figure}
 
@@ -1043,15 +1043,15 @@ pixels right even while the cube moves more than 6\,cm toward its goal.
 
 \clearpage
 \section{Response time and cost per action}\label{sec:latency}
-\emph{Replanning latency} measures how soon a new observation can change a
-command. \emph{Amortized cost} divides total decision time by commands executed.
-A planner can lower that cost by acting longer before looking again.
+\emph{Replanning latency} measures the time to compute a decision from a fresh
+observation. \emph{Amortized cost} divides total decision time by the number of
+commands executed. A single decision can supply several commands.
 
 \begin{table}[!ht]
 \centering
-\caption{\textbf{Batch-one decisions on an RTX 5070.} $K$ caps the commands per
-decision. Times exclude the first decision in each trial. Cost per action includes short
-final chunks. Reaches come from the clean evaluations.}
+\caption{\textbf{Batch-one decisions on an RTX 5070.} $K$ is the maximum number of commands
+per decision. Timings exclude the first decision of each trial and account for short final chunks.
+Reaches use the clean evaluations.}
 \label{tab:latency}
 {\resultsfont
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
@@ -1062,60 +1062,60 @@ final chunks. Reaches come from the clean evaluations.}
 \midrule
 \multicolumn{8}{@{}l}{\emph{Push-T, hidden center of mass, $6D$}}\\
 \img{}, 8,192 & 144/150 & 1 & 26,543 & 6.89 & 5.65 & 11.74 & 6.89\\
-Kinematics, 5,120 & 150/150 & 1 & 25,889 & 6.44 & 5.48 & 10.60 & 6.44\\
-LeWM + PhysiCal, single & 0/150 & 25 & 4,393 & 1,207.47 & 1,203.44 & 1,231.23 & 49.10\\
-LeWM + PhysiCal, bank & 0/150 & 25 & 4,393 & 1,209.12 & 1,204.78 & 1,232.53 & 49.16\\
+Control + kinematics, 5,120 & 150/150 & 1 & 25,889 & 6.44 & 5.48 & 10.60 & 6.44\\
+LeWM + PhysiCal, one goal & 0/150 & 25 & 4,393 & 1,207.47 & 1,203.44 & 1,231.23 & 49.10\\
+LeWM + PhysiCal, 847 goals & 0/150 & 25 & 4,393 & 1,209.12 & 1,204.78 & 1,232.53 & 49.16\\
 \addlinespace[3pt]
 \multicolumn{8}{@{}l}{\emph{Cube-Single, 30 commands, update 256}}\\
-Control + RGB & 50/50 & 1 & 808 & 7.78 & 6.59 & 12.03 & 7.78\\
+Control + RGB + telemetry & 50/50 & 1 & 808 & 7.78 & 6.59 & 12.03 & 7.78\\
 \bottomrule
 \end{tabular*}\par}
 \end{table}
 
 \subsection{Timing the GDN-2/GRU controller}
-We timed 350 trials individually, replaying the recorded commands to preserve
-the original trajectories. Push-T evaluation used batches of 16.
-After at least 100 warm-up
-commands per model, we timed the compiled controller with BF16 autocast from
-host RGB and telemetry to a host-ready command and STOP score. This includes
-transfer, encoding, state updates and decoding. We excluded compilation, rendering
-and simulation.
+We scored Push-T in batches of 16 and timed all 350 Push-T and Cube trials
+individually. We replayed recorded commands to preserve the scored trajectories.
+After at least 100 warm-up commands per model, we timed the compiled
+controller with BF16 autocast from host RGB and telemetry to a host-ready
+command and STOP score. This includes transfer, encoding, state updates
+and decoding. We excluded compilation, rendering and simulation.
 
 Including initial decisions, goal setup, forced holds and terminal probes, the mean
 cost per command was 6.97\,ms for RGB Push-T, 6.52\,ms for kinematics and
 8.31\,ms for Cube. All 26,693 RGB decisions and 26,038 of 26,039 kinematic
 decisions fit the 100\,ms Push-T control period.
 
-\subsection{From short-range planning to whole-task control}
-Luo et al.~\cite{luo} evaluate 75 short-range targets on PhysiCalWorld's 15 held-out
-CoMs. Each target is a recorded observation 15 commands ahead. The combined
-pusher and block position error must fall below 20\,px and the block angle error
-below $20^\circ$. At 25 commands, PhysiCal raises LeWM success from 48.0\% to 61.3\%.
-We reproduced the published results with the released LeWM + PhysiCal checkpoint,
-reaching 46/75, 47/75 and 47/75 targets at 25, 50 and 75 commands, respectively
-(Table~A7 of~\cite{luo}).
+\subsection{Transferring a visual planner to the full Push-T task}
+\textbf{Published task.} Luo et al.~\cite{luo} use 75 targets on 15 held-out CoMs.
+Each target is an observation 15 commands ahead. The combined pusher and
+block position error must fall below 20\,px and the block angle error below
+$20^\circ$. With a 25-command budget, PhysiCal raises LeWM success from
+48.0\% to 61.3\%. With the released LeWM + PhysiCal checkpoint we reproduced
+the reported rates at 25, 50 and 75 commands, reaching 46, 47 and 47 of 75
+targets, respectively (Table~A7 of~\cite{luo}).
 
-We then applied that checkpoint to our 150 whole-task starts
-(Section~\ref{sec:whole}), with 60 calibration commands from a separate trial at
-the same CoM. Only block coverage determines success. For the single goal image we
-placed the pusher at its starting position. For the goal bank we minimized cost
-over 847 legal pusher positions. Neither variant reached the block goal in our test.
+\textbf{Whole-task evaluation.} We then tested that checkpoint on our 150 starts
+at $6D$ (Section~\ref{sec:whole}), with 60 calibration commands from a separate
+trial at the same CoM. The planner needs a goal image, while the coverage
+criterion leaves the pusher's final position open. We either placed the pusher
+at its starting position in a single goal image or minimized the cost over 847 goal
+images with different legal pusher positions. Each variant reached 0 of 150 goals.
 
-The FP32 planner timer covers $224\times224$ image encoding and 30 rounds of
-cross-entropy search over 300 candidates, with GPU synchronization at both ends.
-It excludes calibration, goal setup and host return. Each variant executed 108,042
-commands after the initial chunks. With one goal image the planner took
-\textbf{$175\times$ as long per decision} and \textbf{$7.1\times$ as long per action}
-as the RGB controller on average. At 10\,Hz the planner can execute a chunk for
-2.5\,s before using new feedback. Our controller updates every 100\,ms.
+\textbf{Decision cost.} The FP32 planner timer covers $224\times224$ image encoding
+and 30 rounds of cross-entropy search over 300 candidates, with GPU synchronization
+at both ends. It excludes calibration, goal setup and host return. Each variant
+executed 108,042 commands after the initial chunks. At 10\,Hz, a full chunk spans
+2.5\,s between decisions. The RGB policy updates every 100\,ms. Under these timing
+conventions, the single-goal planner averaged $175\times$ the RGB policy's time per
+decision and $7.1\times$ its time per command.
 
 \clearpage
-\section{Success and latency in recent world models}
+\section{Published results on other tasks and protocols}
 \begin{table}[!ht]
 \centering
-\caption{\textbf{Published success and latency for the same model variants.}
-We divide decision time (ms) by $K$ executed commands for a full chunk. A dash
-marks an unspecified execution interval.}
+\caption{\textbf{Success and latency from the cited studies.} Each row pairs the reported score
+and timing for one model variant. We divide decision time (ms) by $K$ commands for a full chunk.
+A dash marks an unspecified execution interval.}
 \label{tab:other}
 {\resultsfont
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrr@{}}
@@ -1147,8 +1147,8 @@ Long-WAM, optimized V2/A2 & RoboTwin 2.0 & 92.5\% & 81.8 & -- & --\\
 \end{table}
 
 \subsection{Standard Push-T with fixed CoM}
-We group the following simulated Push-T results under the standard fixed-CoM
-protocol~\cite{chi}. These studies report no variation in mass placement.
+We group these studies under standard fixed-CoM Push-T~\cite{chi} because they
+report no variation in mass placement. Goals, starts and command budgets vary.
 
 LQ-WM~\cite{lqwm} plans from two frames and an image goal with cross-entropy
 search (CEM) or sequential quadratic programming (SQP). Its timer reports
@@ -1161,10 +1161,10 @@ It sees five prior expert actions at continuation starts. Its 4.8\,ms plan costs
 98\% at 16\,s per decision on an A5880. A later test requiring both pusher and
 block placement found 87.3\% on 150 starts and 90.7\% with revised search~\cite{remeasure}.
 
-At 95\% coverage, Wang et al.~\cite{a2wm} report that A$^2$WM and
+At a 95\% coverage threshold, Wang et al.~\cite{a2wm} report that A$^2$WM and
 GPC-RANK~\cite{gpc} each raise diffusion policy success from 42.19\% to 73.96\%,
-adding 5.22 and 67.75\,ms per step respectively on an RTX 4090. MaD-WAM~\cite{mad} reports 0.846
-mean peak normalized coverage on randomized goals.
+adding 5.22 and 67.75\,ms per step respectively on an RTX 4090.
+MaD-WAM~\cite{mad} reports 0.846 mean peak normalized coverage on randomized goals.
 
 \subsection{Action chunks in manipulation}
 CoLa-WAM predicts 16 actions and executes eight, averaging 16.5\,ms from host
@@ -1176,16 +1176,17 @@ uses the image decoder only during training.
 
 \clearpage
 \section{Discussion}
-\subsection{Learning from contact}
-How much force does it take to lift the mug? Which way will the T turn?
-Each contact supplies evidence. In Push-T, predicting the response during
-training improved control even with the image decoder disabled at deployment
-(Section~\ref{sec:matched}).
+\subsection{Where prediction enters the control loop}
+A visual planner can use an action-conditioned forecast to compare candidate
+moves. Our controller learns to predict the demonstrated move and the next
+measurement together. At 5,120 updates, the RGB target added 87 Push-T reaches
+even though the image decoder was disabled during control
+(Section~\ref{sec:matched}). The planner comparison in Section~\ref{sec:latency}
+covers complete systems with different training data, inputs and decision procedures.
 
-The controller might estimate CoM from past contacts or apply a correction
-that works across placements. To distinguish these strategies, match current
-poses and velocities after different contacts, swap model states and compare
-the next push.
+The controller might infer CoM from past contacts or learn a correction that
+works across placements. One test would match poses and velocities after
+different contacts, swap controller states and compare the next push.
 
 Endpoint labels teach when the demonstrator stopped. Labeling every qualifying
 observation could teach when the robot \emph{can} stop.
@@ -1233,10 +1234,11 @@ conditioning forecasts on the executed command in every rollout and imitating
 actions and STOP only on verified demonstrations.
 
 \section{Conclusion}
-Predicting the next observation helped the controller reach 144/150
-hidden-CoM Push-T goals with RGB targets and 150/150 with kinematics.
-The same design reached 50/50 Cube-Single goals. No auxiliary representation
-objective was required. Even failed rollouts supply fresh targets without RLHF.
+Predicting measured outcomes improved Push-T control at a fixed training budget.
+The same design reached all 50 Cube-Single goals with full-frame and telemetry
+targets. In both tasks, the action and prediction losses trained the visual features
+directly, without a separate objective for matching embeddings. Every rollout,
+including a failed attempt, supplies new prediction targets without RLHF.
 
 \begin{center}
 \itshape Predict the consequences of pixels, and the embeddings will follow.
@@ -1257,6 +1259,9 @@ objective was required. Even failed rollouts supply fresh targets without RLHF.
 \bibitem{pushnet} Juekun Li et al. (2018). \source{https://roboticsproceedings.org/rss14/p24.html}{Push-Net: Deep Planar Pushing for Objects with Unknown Physical Properties}.
 \bibitem{finn} Finn et al. (2016). \preprint{1605.07157}{Unsupervised Learning for Physical Interaction through Video Prediction}.
 \bibitem{ebert} Ebert et al. (2018). \preprint{1812.00568}{Visual Foresight: Model-Based Deep Reinforcement Learning for Vision-Based Robotic Control}.
+\bibitem{lewm} Maes et al. (2026). \preprint{2603.19312}{LeWorldModel: Stable End-to-End Joint-Embedding Predictive Architecture from Pixels}.
+\bibitem{zhang} Zhang et al. (2026). \preprint{2610.06805}{H-JEPA: End-to-End Learning of Hierarchical World Models for Visual Planning}. \href{https://github.com/kevinghst/H-JEPA/blob/main/docs/RESULTS.md}{\textcolor{Sea}{Results}}.
+\bibitem{warp} J. Li et al. (2026). \preprint{2611.10806}{WARP-JEPA: World-Model-in-the-Loop Amortized Rollout Planning for Frozen Hierarchical Joint-Embedding Predictive Architectures}.
 \bibitem{ichi} Ichiwara et al. (2021). \preprint{2103.01598}{Spatial Attention Point Network for Deep-learning-based Robust Autonomous Robot Motion Generation}.
 \bibitem{grone} H. Wu et al. (2024). \preprint{2312.13139}{Unleashing Large-Scale Video Generative Pre-training for Visual Robot Manipulation}.
 \bibitem{cross} X. Li et al. (2023). \preprint{2307.01849}{Crossway Diffusion: Improving Diffusion-based Visuomotor Policy via Self-supervised Learning}.
@@ -1272,12 +1277,9 @@ objective was required. Even failed rollouts supply fresh targets without RLHF.
 \bibitem{rms} Zhang and Sennrich (2019). \preprint{1910.07467}{Root Mean Square Layer Normalization}.
 \bibitem{normuon} Z. Li et al. (2025). \preprint{2510.05491}{NorMuon: Making Muon More Efficient and Scalable}. See also \source{https://github.com/KellerJordan/Muon}{Muon} by Keller Jordan and the \source{https://github.com/KellerJordan/modded-nanogpt}{modded-nanogpt} contributors.
 \bibitem{adamw} Loshchilov and Hutter (2018). \preprint{1711.05101}{Decoupled Weight Decay Regularization}.
-\bibitem{og} Park et al. (2025). \preprint{2410.20092}{OGBench: Benchmarking Offline Goal-Conditioned RL}.
-\bibitem{zhang} Zhang et al. (2026). \preprint{2610.06805}{H-JEPA: End-to-End Learning of Hierarchical World Models for Visual Planning}. \href{https://github.com/kevinghst/H-JEPA/blob/main/docs/RESULTS.md}{\textcolor{Sea}{Results}}.
 \bibitem{stablewm} Maes et al. (2026). \preprint{2605.21800}{stable-worldmodel: A Platform for Reproducible World Modeling Research and Evaluation}.
 \bibitem{mujoco} Todorov, Erez and Tassa (2012). \source{https://doi.org/10.1109/IROS.2012.6386109}{MuJoCo: A Physics Engine for Model-Based Control}. IROS.
-\bibitem{warp} J. Li et al. (2026). \preprint{2611.10806}{WARP-JEPA: World-Model-in-the-Loop Amortized Rollout Planning for Frozen Hierarchical Joint-Embedding Predictive Architectures}.
-\bibitem{lewm} Maes et al. (2026). \preprint{2603.19312}{LeWorldModel: Stable End-to-End Joint-Embedding Predictive Architecture from Pixels}.
+\bibitem{og} Park et al. (2025). \preprint{2410.20092}{OGBench: Benchmarking Offline Goal-Conditioned RL}.
 \bibitem{hwm} Zhang et al. (2026). \preprint{2604.03208}{Hierarchical Planning with Latent World Models}.
 \bibitem{lewam} Fu et al. (2026). \preprint{2610.12818}{LeWAM: End-to-End World and Action Modeling with JEPAs}. \source{https://github.com/MinghaoFu/lewam/blob/main/docs/REPRODUCE.md}{Protocol and results}.
 \bibitem{intact} Sun et al. (2026). \preprint{2607.26056v2}{INTACT: Isomorphic Intent-to-Action Learning for Search-Free World Models}.

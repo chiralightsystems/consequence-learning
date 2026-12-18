@@ -39,7 +39,7 @@ def _cross(u: np.ndarray, v: np.ndarray) -> float:
 
 
 def _intersection_area(subject: np.ndarray, clip: np.ndarray) -> float:
-    """Clip a convex polygon against each oriented edge, then use the shoelace area."""
+    """Apply Sutherland-Hodgman clipping, then the shoelace area formula."""
     vertices = list(subject)
     for edge_start, edge_end in zip(clip, np.roll(clip, -1, axis=0), strict=True):
         if not vertices:

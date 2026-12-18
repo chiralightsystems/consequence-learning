@@ -15,6 +15,31 @@ Suggested credit for the paper and figures
 Kai Yin (2026). Consequence Learning for Adaptive World Models. CC BY 4.0.
 https://github.com/chiralightsystems/consequence-learning
 
+Model and implementation credits
+
+Ali Hatamizadeh, Yejin Choi and Jan Kautz (2026). Gated DeltaNet-2.
+https://arxiv.org/abs/2605.22791
+
+Songlin Yang, Yu Zhang, Zhiyuan Li and the Flash Linear Attention
+contributors. We use FLA 0.6.1 for GatedDeltaNet2, its Triton kernels,
+the inference cache and FusedRMSNormGated. We select the Swish output
+gate in place of this release's default sigmoid.
+https://github.com/fla-org/flash-linear-attention/tree/v0.6.1
+Triton (Tillet, Kung and Cox, 2019). https://doi.org/10.1145/3315508.3329973
+
+The TorchVision maintainers provide the ResNet-18 implementation.
+We train it from scratch with Group Normalization in eight groups.
+https://github.com/pytorch/vision/blob/v0.29.0/torchvision/models/resnet.py
+ResNet (He et al., 2016). https://arxiv.org/abs/1512.03385
+Group Normalization (Wu and He, 2018). https://arxiv.org/abs/1803.08494
+GRU (Cho et al., 2014). https://arxiv.org/abs/1406.1078
+RMSNorm (Zhang and Sennrich, 2019). https://arxiv.org/abs/1910.07467
+GELU (Hendrycks and Gimpel, 2016). https://arxiv.org/abs/1606.08415
+SiLU (Elfwing et al., 2017). https://arxiv.org/abs/1702.03118
+Swish (Ramachandran et al., 2017). https://arxiv.org/abs/1710.05941
+For prior use of squared ReLU see Primer (So et al., 2021).
+https://arxiv.org/abs/2109.08668
+
 Optimizer credits
 
 Zichong Li, Liming Liu, Chen Liang, Weizhu Chen and Tuo Zhao (2025).
@@ -35,16 +60,69 @@ to unit matrix RMS before applying an aspect-ratio adjustment.
 
 Data and simulator credits
 
+Chi et al. adapted the Push-T task from Florence et al.'s Implicit
+Behavioral Cloning for Diffusion Policy. PhysiCalWorld varies the
+center of mass in this simulator.
+https://arxiv.org/abs/2109.00137
+https://arxiv.org/abs/2303.04137
+https://arxiv.org/abs/2610.30125
+
 We selected and replayed Push-T demonstrations from PhysiCalWorld
 (Luo et al.) to generate training frames and targets.
 https://huggingface.co/datasets/physical-world/physical-world-dataset-release
 
 We generated Cube-Single training demonstrations with the OGBench
-scripted expert (Park et al.) and converted 50 tasks from the H-JEPA
+CubePlanOracle (Park et al.) and converted 50 tasks from the H-JEPA
 release (Zhang et al.) for evaluation.
 https://github.com/seohongpark/ogbench
 https://huggingface.co/datasets/jepa-world-models/h-jepa
 
+Cube uses the stable-worldmodel environment (Maes et al.) shipped with
+H-JEPA and the MuJoCo physics engine (Todorov, Erez and Tassa, 2012).
+https://github.com/kevinghst/H-JEPA/tree/97054ecaff83e13839195ec4b92d74c08a0127c5/stable_worldmodel
+https://arxiv.org/abs/2605.21800
+https://github.com/google-deepmind/mujoco
+
+Push-T coverage uses Sutherland-Hodgman polygon clipping followed by the
+shoelace area formula. I. E. Sutherland and G. W. Hodgman (1974).
+https://doi.org/10.1145/360767.360802
+
 The PhysiCalWorld and H-JEPA dataset releases are licensed under CC BY 4.0.
 https://creativecommons.org/licenses/by/4.0/
 Third-party material remains subject to its original terms.
+
+We thank the maintainers of NumPy, Hugging Face Hub and Transformers,
+Zarr, Numcodecs, Pygame, Pymunk, Chipmunk2D, OpenCV, Shapely, Gymnasium,
+dm_control, PyOpenGL and Loguru for the software used in these workflows.
+These dependencies are installed separately.
+
+Third-party code in the companion source release
+
+The goal polygon drawing in consequence/pusht/coverage.py adapts
+PhysiCalWorld's Push-T renderer, derived from Diffusion Policy. We draw
+a binary mask on a separate surface for weighting the image loss.
+https://github.com/physical-world/physical-world-release/blob/7c0487e28ee25e12df89b898c4244bd9c9491077/env/pusht.py#L138-L143
+https://github.com/real-stanford/diffusion_policy/blob/main/diffusion_policy/env/pusht/pusht_env.py
+
+MIT License
+
+Copyright (c) 2026 PhysiCalWorld authors
+Copyright (c) 2023 Columbia Artificial Intelligence and Robotics Lab
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

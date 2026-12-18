@@ -34,6 +34,8 @@ class CoverageRenderer:
         self._goal_pose = np.asarray(env.goal_pose).copy()
         self._goal = pygame.Surface((NATIVE_CANVAS_SIZE, NATIVE_CANVAS_SIZE))
         self._goal.fill((0, 0, 0))
+        # Adapted from PhysiCalWorld's env/pusht.py and Diffusion Policy.
+        # Draw the goal on an isolated binary mask. See NOTICE for both MIT credits.
         goal = pymunk.Body(1, pymunk.moment_for_box(1, (50, 100)))
         goal.position = env.goal_pose[:2].tolist()
         goal.angle = env.goal_pose[2]

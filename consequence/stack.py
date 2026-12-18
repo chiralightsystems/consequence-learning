@@ -1,5 +1,9 @@
 """Experimental Push-T and Cube controller using PyTorch GRUs and Flash Linear Attention.
 
+Gated DeltaNet-2 (Hatamizadeh, Choi and Kautz): https://arxiv.org/abs/2605.22791
+FLA layer, kernels, cache and fused normalization (Yang, Zhang, Li and contributors):
+https://github.com/fla-org/flash-linear-attention/tree/v0.6.1
+
 Train on right-padded episodes and decode one measured observation at a time.
 Use CUDA BF16 autocast around both entry points. The residual stream is FP32.
 """

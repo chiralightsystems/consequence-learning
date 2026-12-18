@@ -4,8 +4,11 @@ Use the [PhysiCalWorld dataset](https://huggingface.co/datasets/physical-world/p
 and [simulator](https://github.com/physical-world/physical-world-release)
 from [Luo et al.](https://arxiv.org/abs/2610.30125). The data are published
 under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Training
-selects a subset and regenerates images and labels by replay. No dataset
-or simulator code is bundled.
+selects a subset and regenerates images and labels by replay. Download the dataset
+and simulator separately. Our [mask renderer](../consequence/pusht/coverage.py)
+adapts the goal polygon drawing from PhysiCalWorld and
+[Diffusion Policy](https://github.com/real-stanford/diffusion_policy).
+[NOTICE](../NOTICE) includes both MIT notices.
 
 ## Setup
 

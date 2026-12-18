@@ -3,6 +3,8 @@
 The 512-wide policy reached **50/50** image goals after **256 updates**.
 It used 15–20 commands per trial, averaging 17.16. This is the grasp-centered
 30-command evaluation from [H-JEPA](https://github.com/kevinghst/H-JEPA).
+We run H-JEPA's checkout of [stable-worldmodel](https://arxiv.org/abs/2605.21800)
+by Maes et al. with [MuJoCo](https://github.com/google-deepmind/mujoco).
 The arm must bring the cube within 4 cm of the goal. Release and orientation
 do not enter the score.
 

@@ -1,10 +1,12 @@
 # Consequence Learning for Adaptive World Models
 
-[Paper](paper/predict_the_next_frame.pdf) · [Push-T](docs/pusht.md) · [Cube-Single](docs/cube.md) · [Recorded results](results/README.md) · [Model weights on Hugging Face](https://huggingface.co/Kairalite/consequence-learning) · [Kai@chiralight.com](mailto:Kai@chiralight.com)
+[Paper](paper/predict_the_next_frame.pdf) · [Push-T](docs/pusht.md) · [Cube-Single](docs/cube.md) · [Recorded results](results/README.md) · [Model weights on Hugging Face](https://huggingface.co/Kairalite/consequence-learning) · [Credits](NOTICE) · [Kai@chiralight.com](mailto:Kai@chiralight.com)
 
-> We replayed Push-T demonstrations from [**PhysiCalWorld**](https://huggingface.co/datasets/physical-world/physical-world-dataset-release) (Luo et al.). For Cube-Single, we generated training demonstrations with [**OGBench**](https://github.com/seohongpark/ogbench) (Park et al.) and evaluated on 50 tasks from [**H-JEPA**](https://huggingface.co/datasets/jepa-world-models/h-jepa) (Zhang et al.). Both dataset releases use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+> **Tasks and data.** We replayed [**PhysiCalWorld**](https://huggingface.co/datasets/physical-world/physical-world-dataset-release) demonstrations (Luo et al.) in their variant of [**Diffusion Policy**](https://github.com/real-stanford/diffusion_policy)'s Push-T simulator (Chi et al.). For Cube-Single we generated demonstrations with [**OGBench**](https://github.com/seohongpark/ogbench) (Park et al.) and evaluated on 50 [**H-JEPA**](https://huggingface.co/datasets/jepa-world-models/h-jepa) tasks (Zhang et al.). The PhysiCalWorld and H-JEPA data are [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 >
-> Our PyTorch optimizer implements a variant of [**NorMuon**](https://arxiv.org/abs/2510.05491) by Zichong Li et al. It builds on Keller Jordan’s [**Muon**](https://github.com/KellerJordan/Muon) and draws on the [**modded-nanogpt**](https://github.com/KellerJordan/modded-nanogpt) contributors’ work on normalization for rectangular matrices.
+> **Model.** We use [**Gated DeltaNet-2**](https://arxiv.org/abs/2605.22791) by Hatamizadeh, Choi and Kautz. [**Flash Linear Attention**](https://github.com/fla-org/flash-linear-attention/tree/v0.6.1) by Yang, Zhang, Li and contributors supplies the layer, kernels, cache and fused normalization.
+>
+> **Optimizer.** Our PyTorch optimizer implements a variant of [**NorMuon**](https://arxiv.org/abs/2510.05491) by Zichong Li et al. It builds on Keller Jordan’s [**Muon**](https://github.com/KellerJordan/Muon) and draws on the [**modded-nanogpt**](https://github.com/KellerJordan/modded-nanogpt) contributors’ work on normalization for rectangular matrices.
 
 **What changes if you ask a robot to predict what its next command will do?**
 

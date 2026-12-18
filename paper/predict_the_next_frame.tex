@@ -90,7 +90,7 @@ vision alone. Viewed from the side, an opaque mug looks the same whether nearly
 empty or full. The amount of liquid changes its mass and center of mass, altering
 the force and torque needed at the handle to lift and carry the mug upright.
 
-Standard Push-T~\cite{chi} fixes the center of mass (CoM) within a T-shaped
+Standard Push-T~\cite{ibc,chi} fixes the center of mass (CoM) within a T-shaped
 block. PhysiCalWorld~\cite{luo} moves it between trials without changing the
 block's appearance. A push at the midpoint of the crossbar can now rotate the
 block either way (Fig.~\ref{fig:torque}).
@@ -224,10 +224,12 @@ During a rollout the simulator supplies the next observation.}
 \end{figure}
 
 \subsection{A common architecture for both tasks}
-We use ResNet-18 with eight-group normalization~\cite{resnet,gn} for vision.
-Each 512-wide block pairs Gated DeltaNet-2 (GDN-2) with a GRU~\cite{delta,gru}.
-The two blocks and final RMSNorm account for 11.04M of 31.82M deployed
-Push-T parameters. The RGB branch adds 3.32M during training.
+We train TorchVision's ResNet-18 with eight-group normalization~\cite{resnet,gn}.
+The fusion and decoder MLPs use squared ReLU as in Primer~\cite{primer}.
+Each 512-wide block pairs Gated DeltaNet-2 with a GRU~\cite{delta,gru}.
+We use Flash Linear Attention's GDN-2 layer~\cite{fla} with a Swish output gate.
+The two blocks and final RMSNorm~\cite{rms} account for 11.04M of 31.82M
+deployed Push-T parameters. The RGB branch adds 3.32M during training.
 
 \subsection{Learning from recorded transitions}
 A demonstration provides $T$ transitions $(o_t,a_t,o_{t+1})$, where
@@ -239,7 +241,7 @@ STOP answers whether the task is already complete. Every command carries a
 negative label. At the terminal observation we score only a positive STOP label.
 
 We train from scratch on 16 episodes per update and clip global gradient norm
-at one. NorMuon~\cite{normuon} updates GRU matrices, the interleaved MLP
+at one. Our NorMuon variant~\cite{normuon} updates GRU matrices, the interleaved MLP
 matrices and GDN-2 value projections. AdamW~\cite{adamw} updates the rest.
 Model and sampler seeds are $(17,23)$ for Push-T and $(42,17042)$ for Cube.
 
@@ -747,9 +749,10 @@ evaluation took 6 minutes 46 seconds on one RTX 5070.
 
 \subsection{An image goal and a different robot}
 A robot arm must grasp a cube and move it to a position shown in a goal image.
-We evaluate on the 50 released OGBench tasks used by Zhang et al.~\cite{og,zhang}.
-For training we collected 1,024 scripted successes on separate seeds. Each segment
-spans 19 commands around grasp onset, with its final frame as the goal.
+We evaluate on 50 tasks released by Zhang et al.~\cite{zhang} using their version
+of stable-worldmodel~\cite{stablewm} with MuJoCo~\cite{mujoco}. For training we
+collected 1,024 successes from OGBench's scripted expert~\cite{og} on separate
+seeds. Each segment spans 19 commands around grasp onset and ends at its goal image.
 
 The same encoder processes the current image and the goal image separately
 at $224\times224$. We cache the goal features for the episode and combine them
@@ -1131,7 +1134,7 @@ CoLa-WAM-B & LIBERO & 98.8\% & 16.50 & 8 & 2.06\\
 \multicolumn{6}{@{}l}{\emph{Multiview manipulation, batch one, H100} \cite{far}}\\
 LaWAM~\cite{lawam} & LIBERO & 98.80\% & 232.69 & 8 & 29.09\\
 ImageWAM~\cite{imagewam} & LIBERO & 97.50\% & 311.68 & 12 & 25.97\\
-RealtimeWAM (FasterWAM)~\cite{realwam} & LIBERO & 98.70\% & 18.66 & -- & --\\
+RealtimeWAM (Faster-WAM)~\cite{realwam,faster} & LIBERO & 98.70\% & 18.66 & -- & --\\
 LaWAM & RoboTwin 2.0 & 91.05\% & 228.57 & 36 & 6.35\\
 ImageWAM & RoboTwin 2.0 & 93.45\% & 314.73 & 16 & 19.67\\
 \addlinespace[4pt]
@@ -1158,9 +1161,9 @@ It sees five prior expert actions at continuation starts. Its 4.8\,ms plan costs
 98\% at 16\,s per decision on an A5880. A later test requiring both pusher and
 block placement found 87.3\% on 150 starts and 90.7\% with revised search~\cite{remeasure}.
 
-With a 95\% coverage threshold, A$^2$WM and GPC-RANK~\cite{a2wm} each
-raise diffusion policy success from 42.19\% to 73.96\%, adding 5.22 and 67.75\,ms
-per step respectively on an RTX 4090. MaD-WAM~\cite{mad} reports 0.846
+At 95\% coverage, Wang et al.~\cite{a2wm} report that A$^2$WM and
+GPC-RANK~\cite{gpc} each raise diffusion policy success from 42.19\% to 73.96\%,
+adding 5.22 and 67.75\,ms per step respectively on an RTX 4090. MaD-WAM~\cite{mad} reports 0.846
 mean peak normalized coverage on randomized goals.
 
 \subsection{Action chunks in manipulation}
@@ -1224,10 +1227,10 @@ The RGB controller executed 26,693 commands after the initial holds in clean
 $6D$ evaluation. Its six failures contributed \textbf{5,964 transitions, or 22.3\% of
 the total}. Discarding 4\% of trials would lose over a fifth of the prediction targets.
 
-For future training, use every rollout to predict outcomes and imitate actions
-and STOP only on verified demonstrations~\cite{fact,loopwam}. When policies
-change or humans intervene, conditioning the forecast on the executed command
-would distinguish different actions taken from similar histories.
+FACT predicts outcomes of failed actions~\cite{fact}. LoopWAM weights imitation
+by rollout quality while retaining video supervision~\cite{loopwam}. We propose
+conditioning forecasts on the executed command in every rollout and imitating
+actions and STOP only on verified demonstrations.
 
 \section{Conclusion}
 Predicting the next observation helped the controller reach 144/150
@@ -1241,9 +1244,10 @@ objective was required. Even failed rollouts supply fresh targets without RLHF.
 \clearpage
 
 \renewcommand{\bibsection}{\section*{References}}
-\setlength{\bibsep}{1.3pt}
-\renewcommand{\bibfont}{\fontsize{9.2}{10.4}\selectfont}
+\setlength{\bibsep}{.8pt}
+\renewcommand{\bibfont}{\fontsize{9}{10}\selectfont}
 \begin{thebibliography}{99}
+\bibitem{ibc} Florence et al. (2021). \preprint{2109.00137}{Implicit Behavioral Cloning}.
 \bibitem{chi} Chi et al. (2023). \preprint{2303.04137}{Diffusion Policy: Visuomotor Policy Learning via Action Diffusion}. \href{https://github.com/real-stanford/diffusion_policy/blob/main/diffusion_policy/env/pusht/pusht_env.py}{\textcolor{Sea}{Simulator}}.
 \bibitem{luo} Luo et al. (2026). \preprint{2610.30125}{PhysiCalWorld: In-Context Physics Calibration for World Models}. \href{https://physical-world.github.io/}{\textcolor{Sea}{Project}}. \href{https://github.com/physical-world/physical-world-release}{\textcolor{Sea}{Release}}.
 \bibitem{bohg} Bohg et al. (2017). \preprint{1604.03670}{Interactive Perception: Leveraging Action in Perception and Perception in Action}.
@@ -1261,16 +1265,21 @@ objective was required. Even failed rollouts supply fresh targets without RLHF.
 \bibitem{spatial} M. Wu et al. (2026). \preprint{2610.12172}{Unifying Policy Learning and State Prediction through Spatial Language Modeling}.
 \bibitem{resnet} He et al. (2016). \preprint{1512.03385}{Deep Residual Learning for Image Recognition}.
 \bibitem{gn} Wu and He (2018). \preprint{1803.08494}{Group Normalization}.
+\bibitem{primer} So et al. (2021). \preprint{2109.08668}{Primer: Searching for Efficient Transformers for Language Modeling}.
 \bibitem{delta} Hatamizadeh et al. (2026). \preprint{2605.22791}{Gated DeltaNet-2: Decoupling Erase and Write in Linear Attention}.
 \bibitem{gru} Cho et al. (2014). \preprint{1406.1078}{Learning Phrase Representations using RNN Encoder--Decoder for Statistical Machine Translation}.
-\bibitem{normuon} Z. Li et al. (2025). \preprint{2510.05491}{NorMuon: Making Muon More Efficient and Scalable}.
+\bibitem{fla} Yang, Zhang and Li (2024). \source{https://github.com/fla-org/flash-linear-attention/tree/v0.6.1}{FLA: A Triton-Based Library for Hardware-Efficient Implementations of Linear Attention Mechanism}.
+\bibitem{rms} Zhang and Sennrich (2019). \preprint{1910.07467}{Root Mean Square Layer Normalization}.
+\bibitem{normuon} Z. Li et al. (2025). \preprint{2510.05491}{NorMuon: Making Muon More Efficient and Scalable}. See also \source{https://github.com/KellerJordan/Muon}{Muon} by Keller Jordan and the \source{https://github.com/KellerJordan/modded-nanogpt}{modded-nanogpt} contributors.
 \bibitem{adamw} Loshchilov and Hutter (2018). \preprint{1711.05101}{Decoupled Weight Decay Regularization}.
 \bibitem{og} Park et al. (2025). \preprint{2410.20092}{OGBench: Benchmarking Offline Goal-Conditioned RL}.
 \bibitem{zhang} Zhang et al. (2026). \preprint{2610.06805}{H-JEPA: End-to-End Learning of Hierarchical World Models for Visual Planning}. \href{https://github.com/kevinghst/H-JEPA/blob/main/docs/RESULTS.md}{\textcolor{Sea}{Results}}.
+\bibitem{stablewm} Maes et al. (2026). \preprint{2605.21800}{stable-worldmodel: A Platform for Reproducible World Modeling Research and Evaluation}.
+\bibitem{mujoco} Todorov, Erez and Tassa (2012). \source{https://doi.org/10.1109/IROS.2012.6386109}{MuJoCo: A Physics Engine for Model-Based Control}. IROS.
 \bibitem{warp} J. Li et al. (2026). \preprint{2611.10806}{WARP-JEPA: World-Model-in-the-Loop Amortized Rollout Planning for Frozen Hierarchical Joint-Embedding Predictive Architectures}.
 \bibitem{lewm} Maes et al. (2026). \preprint{2603.19312}{LeWorldModel: Stable End-to-End Joint-Embedding Predictive Architecture from Pixels}.
 \bibitem{hwm} Zhang et al. (2026). \preprint{2604.03208}{Hierarchical Planning with Latent World Models}.
-\bibitem{lewam} LeWAM (2026). \source{https://github.com/MinghaoFu/lewam/blob/main/docs/REPRODUCE.md}{Released checkpoints, goal-reaching protocol and results}.
+\bibitem{lewam} Fu et al. (2026). \preprint{2610.12818}{LeWAM: End-to-End World and Action Modeling with JEPAs}. \source{https://github.com/MinghaoFu/lewam/blob/main/docs/REPRODUCE.md}{Protocol and results}.
 \bibitem{intact} Sun et al. (2026). \preprint{2607.26056v2}{INTACT: Isomorphic Intent-to-Action Learning for Search-Free World Models}.
 \bibitem{lqwm} Cheng et al. (2026). \preprint{2612.00552v1}{Linearize the World: A Linear-Quadratic Control Framework for World Models}.
 \bibitem{cola} Z. Yu et al. (2026). \preprint{2612.26488v1}{CoLa-WAM: Learning Compact Task-Aware Latents for Real-Time World Action Models}.
@@ -1278,10 +1287,12 @@ objective was required. Even failed rollouts supply fresh targets without RLHF.
 \bibitem{lawam} J. Chen et al. (2026). \preprint{2606.15768}{LaWAM: Latent World Action Models for Efficient Dynamics-Aware Robot Policies}.
 \bibitem{imagewam} Y. Zhang et al. (2026). \preprint{2606.19531}{ImageWAM: Do World Action Models Really Need Video Generation, or Just Image Editing?}.
 \bibitem{realwam} H. Liu et al. (2026). \preprint{2610.10079}{RealtimeWAM: How Fast Can I Run My World Action Model?}.
+\bibitem{faster} W. Zhao et al. (2026). \preprint{2608.04404}{Faster-WAM: Efficient Inference-Time Future Conditioning for Robust World Action Models}.
 \bibitem{longwam} W. Huang et al. (2026). \preprint{2610.10528v1}{Long-WAM: Scaling the Context of World-Action Models}.
 \bibitem{ddp} S. Yin et al. (2026). \preprint{2602.01780v4}{DDP-WM: Disentangled Dynamics Prediction for Efficient World Models}.
-\bibitem{remeasure} K. Yin et al. (2026). \preprint{2611.41001}{Measuring the Planner in Latent World Model Evaluation}.
+\bibitem{remeasure} Kaixuan Yin et al. (2026). \preprint{2611.41001}{Measuring the Planner in Latent World Model Evaluation}.
 \bibitem{a2wm} Wang et al. (2026). \preprint{2611.15011v4}{Fast Inference-Time Policy Refinement via Action-Affine World Models}.
+\bibitem{gpc} Qi et al. (2025). \preprint{2502.00622}{Inference-Time Enhancement of Generative Robot Policies via Predictive World Modeling}.
 \bibitem{mad} H. Yu et al. (2026). \preprint{2612.07090v1}{MaD-WAM: Unified Masked Discrete World-Action Modeling}.
 \bibitem{aloha} Zhao et al. (2023). \preprint{2304.13705}{Learning Fine-Grained Bimanual Manipulation with Low-Cost Hardware}.
 \bibitem{droid} Khazatsky et al. (2024). \preprint{2403.12945}{DROID: A Large-Scale In-the-Wild Robot Manipulation Dataset}.

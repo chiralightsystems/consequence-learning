@@ -4,11 +4,9 @@ license: apache-2.0
 
 # Consequence Learning for Adaptive World Models
 
-**© 2026 Kai Yin** · [Kai@chiralight.com](mailto:Kai@chiralight.com) · Code and weights under [Apache 2.0](https://huggingface.co/Kairalite/consequence-learning/blob/main/LICENSE) · Paper and original figures under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+[Code](https://github.com/chiralightsystems/consequence-learning) · [Paper](https://github.com/chiralightsystems/consequence-learning/blob/main/paper/predict_the_next_frame.pdf) · [Recorded results](https://github.com/chiralightsystems/consequence-learning/tree/main/results) · [Weights](https://huggingface.co/Kairalite/consequence-learning/tree/main) · [Kai@chiralight.com](mailto:Kai@chiralight.com)
 
-[Code](https://github.com/chiralightsystems/consequence-learning) · [Paper](https://github.com/chiralightsystems/consequence-learning/blob/main/paper/predict_the_next_frame.pdf) · [Recorded results](https://github.com/chiralightsystems/consequence-learning/tree/main/results) · [Weights](https://huggingface.co/Kairalite/consequence-learning/tree/main)
-
-> We replayed [PhysiCalWorld](https://huggingface.co/datasets/physical-world/physical-world-dataset-release) demonstrations (Luo et al.) for Push-T. We generated Cube-Single demonstrations with [OGBench](https://github.com/seohongpark/ogbench) (Park et al.) and used [H-JEPA](https://huggingface.co/datasets/jepa-world-models/h-jepa) (Zhang et al.) for the 50 evaluation tasks. Both dataset releases use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+> We replayed Push-T demonstrations from [**PhysiCalWorld**](https://huggingface.co/datasets/physical-world/physical-world-dataset-release) (Luo et al.). For Cube-Single, we generated training demonstrations with [**OGBench**](https://github.com/seohongpark/ogbench) (Park et al.) and evaluated on 50 tasks from [**H-JEPA**](https://huggingface.co/datasets/jepa-world-models/h-jepa) (Zhang et al.). Both dataset releases use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 These visual policies issue one deterministic command per observation. A ResNet-18 feeds two 512-wide Gated DeltaNet-2/GRU blocks. Both tasks use the same stack design and train from scratch. [The manifest](https://huggingface.co/Kairalite/consequence-learning/blob/main/manifest.json) gives file sizes, SHA-256 digests and training steps.
 
@@ -42,3 +40,7 @@ The download pins the [original weight release](https://huggingface.co/Kairalite
 Follow the [Push-T](https://github.com/chiralightsystems/consequence-learning/blob/main/docs/pusht.md) or [Cube-Single](https://github.com/chiralightsystems/consequence-learning/blob/main/docs/cube.md) guide to run the simulator. Training from scratch requires no pretrained weights.
 
 Each file contains only a PyTorch state dictionary, including sensor normalization buffers for Cube. Read with `torch.load(path, map_location="cpu", weights_only=True)`. For a training resume, use the trainer's full checkpoint with optimizer state.
+
+---
+
+© 2026 Kai Yin · Code and weights under [Apache 2.0](https://huggingface.co/Kairalite/consequence-learning/blob/main/LICENSE) · Paper and original figures under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

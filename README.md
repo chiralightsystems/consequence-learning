@@ -1,10 +1,8 @@
 # Consequence Learning for Adaptive World Models
 
-**© 2026 Kai Yin** · [Kai@chiralight.com](mailto:Kai@chiralight.com) · Code and weights under [Apache 2.0](LICENSE) · Paper and original figures under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+[Paper](paper/predict_the_next_frame.pdf) · [Push-T](docs/pusht.md) · [Cube-Single](docs/cube.md) · [Recorded results](results/README.md) · [Model weights on Hugging Face](https://huggingface.co/Kairalite/consequence-learning) · [Kai@chiralight.com](mailto:Kai@chiralight.com)
 
-[Paper](paper/predict_the_next_frame.pdf) · [Push-T](docs/pusht.md) · [Cube-Single](docs/cube.md) · [Recorded results](results/README.md) · [Model weights on Hugging Face](https://huggingface.co/Kairalite/consequence-learning)
-
-> We replayed [PhysiCalWorld](https://huggingface.co/datasets/physical-world/physical-world-dataset-release) demonstrations (Luo et al.) for Push-T. We generated Cube-Single demonstrations with [OGBench](https://github.com/seohongpark/ogbench) (Park et al.) and used [H-JEPA](https://huggingface.co/datasets/jepa-world-models/h-jepa) (Zhang et al.) for the 50 evaluation tasks. Both dataset releases use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+> We replayed Push-T demonstrations from [**PhysiCalWorld**](https://huggingface.co/datasets/physical-world/physical-world-dataset-release) (Luo et al.). For Cube-Single, we generated training demonstrations with [**OGBench**](https://github.com/seohongpark/ogbench) (Park et al.) and evaluated on 50 tasks from [**H-JEPA**](https://huggingface.co/datasets/jepa-world-models/h-jepa) (Zhang et al.). Both dataset releases use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 **What changes if you ask a robot to predict what its next command will do?**
 
@@ -20,7 +18,7 @@ Push the same T in the same spot and it can turn in opposite directions. [PhysiC
 
 The policy gets one RGB image, pusher position and velocity, the previous command and the goal pose. It receives no center of mass, block coordinates or coverage score. Cube-Single uses the same design with an image goal and the robot's own joint, gripper and contact measurements.
 
-> If the actuator telemetry seems excessive, please visit [chiralight.com](https://chiralight.com) for motor-as-a-sensor technology.
+If the actuator telemetry seems excessive, please visit [chiralight.com](https://chiralight.com) for motor-as-a-sensor technology.
 
 ## Results
 
@@ -69,3 +67,7 @@ python -m unittest discover -s tests
 With a GPU selected, `python -m consequence.check_stack` checks gradients across time, padding, state reset and sequence versus single-step predictions.
 
 *Predict the consequences of pixels, and the embeddings will follow.*
+
+---
+
+© 2026 Kai Yin · Code and weights under [Apache 2.0](LICENSE) · Paper and original figures under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

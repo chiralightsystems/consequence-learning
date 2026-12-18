@@ -1,4 +1,13 @@
-"""Standalone NorMuon and AdamW optimizers for both tasks."""
+"""Local NorMuon variant and PyTorch AdamW for both tasks.
+
+NorMuon (Zichong Li et al., 2025): https://arxiv.org/abs/2510.05491
+Muon (Keller Jordan, 2024): https://github.com/KellerJordan/Muon
+Rectangular normalization: https://github.com/KellerJordan/modded-nanogpt
+
+After five Newton-Schulz steps we track one second moment per row for
+tall or square matrices and per column for wide matrices. We then set
+the update RMS to one before applying the aspect-ratio adjustment.
+"""
 
 from __future__ import annotations
 

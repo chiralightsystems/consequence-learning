@@ -15,6 +15,24 @@ Suggested credit for the paper and figures
 Kai Yin (2026). Consequence Learning for Adaptive World Models. CC BY 4.0.
 https://github.com/chiralightsystems/consequence-learning
 
+Optimizer credits
+
+Zichong Li, Liming Liu, Chen Liang, Weizhu Chen and Tuo Zhao (2025).
+NorMuon: Making Muon more efficient and scalable.
+https://arxiv.org/abs/2510.05491
+https://github.com/zichongli5/NorMuon
+
+Keller Jordan (2024). Muon: An optimizer for hidden layers in neural networks.
+https://github.com/KellerJordan/Muon
+
+Keller Jordan and the modded-nanogpt contributors. NorMuon implementation
+and choice of normalization axis for rectangular matrices.
+https://github.com/KellerJordan/modded-nanogpt
+
+The local PyTorch implementation uses five Newton-Schulz steps, tracks
+second moments along the longer matrix dimension, and rescales updates
+to unit matrix RMS before applying an aspect-ratio adjustment.
+
 Data and simulator credits
 
 We selected and replayed Push-T demonstrations from PhysiCalWorld

@@ -7,6 +7,8 @@ license: apache-2.0
 [Code](https://github.com/chiralightsystems/consequence-learning) · [Paper](https://github.com/chiralightsystems/consequence-learning/blob/main/paper/predict_the_next_frame.pdf) · [Recorded results](https://github.com/chiralightsystems/consequence-learning/tree/main/results) · [Weights](https://huggingface.co/Kairalite/consequence-learning/tree/main) · [Kai@chiralight.com](mailto:Kai@chiralight.com)
 
 > We replayed Push-T demonstrations from [**PhysiCalWorld**](https://huggingface.co/datasets/physical-world/physical-world-dataset-release) (Luo et al.). For Cube-Single, we generated training demonstrations with [**OGBench**](https://github.com/seohongpark/ogbench) (Park et al.) and evaluated on 50 tasks from [**H-JEPA**](https://huggingface.co/datasets/jepa-world-models/h-jepa) (Zhang et al.). Both dataset releases use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+>
+> Our PyTorch optimizer implements a variant of [**NorMuon**](https://arxiv.org/abs/2510.05491) by Zichong Li et al. It builds on Keller Jordan’s [**Muon**](https://github.com/KellerJordan/Muon) and draws on the [**modded-nanogpt**](https://github.com/KellerJordan/modded-nanogpt) contributors’ work on normalization for rectangular matrices.
 
 These visual policies issue one deterministic command per observation. A ResNet-18 feeds two 512-wide Gated DeltaNet-2/GRU blocks. Both tasks use the same stack design and train from scratch. [The manifest](https://huggingface.co/Kairalite/consequence-learning/blob/main/manifest.json) gives file sizes, SHA-256 digests and training steps.
 

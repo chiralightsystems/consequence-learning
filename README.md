@@ -1,6 +1,6 @@
 # Consequence Learning for Adaptive World Models
 
-[Paper](paper/predict_the_next_frame.pdf) · [Push-T](docs/pusht.md) · [Cube-Single](docs/cube.md) · [Recorded results](results/README.md) · [Model weights](weights/README.md)
+[Paper](paper/predict_the_next_frame.pdf) · [Push-T](docs/pusht.md) · [Cube-Single](docs/cube.md) · [Recorded results](results/README.md) · [Model weights on Hugging Face](https://huggingface.co/Kairalite/consequence-learning)
 
 **What changes if you ask a robot to predict what its next command will do?**
 
@@ -59,7 +59,7 @@ python -m unittest discover -s tests
 
 - **[Push-T](docs/pusht.md)** — [prepare the data and simulator](docs/pusht-data.md), then train or evaluate the command, kinematic and RGB policies. Full episodes are replayed on demand.
 - **[Cube-Single](docs/cube.md)** — generate 1,024 successful demonstrations and evaluate the 50 released image goals. The guide sets up a separate CPU environment for MuJoCo.
-- **[Weights](weights/README.md)** — five optional tensor files are stored separately from source control. Training from scratch requires no pretrained weights.
+- **[Download and verify the weights](weights/README.md#download-and-verify)** — all five policies total 751 MB. Training from scratch requires no pretrained weights.
 - **[Architecture and protocol](paper/predict_the_next_frame.pdf)** — pages 2–3 show the four block diagrams. The [LaTeX source](paper/predict_the_next_frame.tex) includes the figures and bibliography.
 
 With a GPU selected, `python -m consequence.check_stack` checks gradients across time, padding, state reset and sequence versus single-step predictions.

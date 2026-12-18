@@ -28,6 +28,8 @@ git -C data/H-JEPA checkout --detach 97054ecaff83e13839195ec4b92d74c08a0127c5
 
 ## Score a trained policy
 
+[Download the released weights](../weights/README.md#download-and-verify) for the `weights/cube.pt` example.
+
 Fetch the [released task file](https://huggingface.co/datasets/jepa-world-models/h-jepa)
 once. Conversion checks the SHA-256 before reading the file. The evaluation
 command accepts either a raw state dictionary or a full training checkpoint.

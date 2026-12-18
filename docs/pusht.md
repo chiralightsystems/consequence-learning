@@ -7,6 +7,8 @@ Use `CUDA_VISIBLE_DEVICES` to select one GPU. For headless runs set
 
 ## Score a model
 
+[Download the released weights](../weights/README.md#download-and-verify) before running the RGB example.
+
 ```bash
 python -m consequence.verify_weights
 python -m consequence.pusht.evaluate configs/pusht-rgb.json weights/pusht-rgb.pt runs/eval-rgb

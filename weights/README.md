@@ -1,6 +1,8 @@
 # Consequence Learning for Adaptive World Models
 
-These visual policies issue one deterministic command per observation. A ResNet-18 feeds two 512-wide Gated DeltaNet-2/GRU blocks. Both tasks use the same stack design and train from scratch. [The manifest](manifest.json) gives file sizes, SHA-256 digests and training steps.
+[Code](https://github.com/chiralightsystems/consequence-learning) · [Paper](https://github.com/chiralightsystems/consequence-learning/blob/main/paper/predict_the_next_frame.pdf) · [Recorded results](https://github.com/chiralightsystems/consequence-learning/tree/main/results) · [Weights](https://huggingface.co/Kairalite/consequence-learning/tree/main)
+
+These visual policies issue one deterministic command per observation. A ResNet-18 feeds two 512-wide Gated DeltaNet-2/GRU blocks. Both tasks use the same stack design and train from scratch. [The manifest](https://huggingface.co/Kairalite/consequence-learning/blob/main/manifest.json) gives file sizes, SHA-256 digests and training steps.
 
 | File | Task | Supervision | Updates |
 | --- | --- | --- | ---: |
@@ -18,8 +20,17 @@ The command baseline reached 50 goals and the kinematic policy reached 150. The 
 
 For Cube-Single, the controller receives the goal and current image plus telemetry and its prior command. It trained on 1,024 scripted successes and reached 50/50 [released simulation goals](https://huggingface.co/datasets/jepa-world-models/h-jepa) within 30 commands. The test ends on entering the 4 cm goal radius, independent of release or STOP.
 
-## Use
+## Download and verify
 
-Place the selected files and manifest in `weights/` under the companion code repository. For all five files, run `python -m consequence.verify_weights` there. See `docs/pusht.md` and `docs/cube.md` in the code repository for simulation setup. No weights are needed to train from scratch.
+From the root of the [companion GitHub repository](https://github.com/chiralightsystems/consequence-learning), use the Hugging Face CLI to fetch all five checkpoints (751 MB). For private access, first run `hf auth login` with an account that can read the model.
+
+```bash
+hf download Kairalite/consequence-learning --revision d643fd2dd24158c418e48b661afc160929b1764e --include "*.pt" --local-dir weights
+python -m consequence.verify_weights
+```
+
+The download pins the [original weight release](https://huggingface.co/Kairalite/consequence-learning/tree/d643fd2dd24158c418e48b661afc160929b1764e). The verifier checks each file against the sizes and SHA-256 hashes in the [matching code revision](https://github.com/chiralightsystems/consequence-learning/tree/9d625fad8d21230c9b85c0f451429f550d4771a0) under `weights/manifest.json`.
+
+Follow the [Push-T](https://github.com/chiralightsystems/consequence-learning/blob/main/docs/pusht.md) or [Cube-Single](https://github.com/chiralightsystems/consequence-learning/blob/main/docs/cube.md) guide to run the simulator. Training from scratch requires no pretrained weights.
 
 Each file contains only a PyTorch state dictionary, including sensor normalization buffers for Cube. Read with `torch.load(path, map_location="cpu", weights_only=True)`. For a training resume, use the trainer's full checkpoint with optimizer state.

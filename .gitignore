@@ -1,6 +1,7 @@
 # Local data, simulator checkouts, runs and model payloads
 /data/
 /runs/
+/weights/.cache/
 *.pt
 *.pth
 *.safetensors

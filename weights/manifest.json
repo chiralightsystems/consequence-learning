@@ -1,0 +1,31 @@
+{
+  "pusht-command.pt": {
+    "step": 5120,
+    "bytes": 127322959,
+    "sha256": "16d4d03f8f767462e82b09ffd1e9fd9adb970271383202cf295b70d176c7e15e",
+    "supervision": "command_stop_only"
+  },
+  "pusht-kinematics.pt": {
+    "step": 5120,
+    "bytes": 127323394,
+    "sha256": "6867e31ccb88bd3e461ca17a495f946ca3ecf79ad574379c8b6cd5d011a5587f",
+    "supervision": "kinematics"
+  },
+  "pusht-rgb-5120.pt": {
+    "step": 5120,
+    "bytes": 140592516,
+    "sha256": "7886f9f651889b0c43b6404baca5d63b6546ceb609cc1d779280bd35536e3fc4",
+    "supervision": "next_frame"
+  },
+  "pusht-rgb.pt": {
+    "step": 8192,
+    "bytes": 140591691,
+    "sha256": "3fad991701a025bf75ad927092860e2339101d41d6b46e16b56d0f6b0d5d4410",
+    "supervision": "next_frame"
+  },
+  "cube.pt": {
+    "step": 256,
+    "bytes": 214894984,
+    "sha256": "2ac50b8209895b7ac2a8980957262e0624864b10b72e7215c33184fe2763918c"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "seed": 23,
+  "maximum_noise_sigma_px": 2.5,
+  "reserved_episode_ids": [
+    19,
+    113,
+    255,
+    313,
+    422
+  ],
+  "population_sha256": "1342c92a30c993ea9318a40bf618051f11a05943b4f28a340a4b418c8d4510ae",
+  "schedule_sha256": "669cc4263916224084b80c07af0e839c78fa96d2c2489a04c2d0c56471c98178"
+}

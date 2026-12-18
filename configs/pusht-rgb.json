@@ -1,0 +1,7 @@
+{
+  "supervision": "next_frame",
+  "reference": "configs/pusht-schedule.json",
+  "release_manifest": "data/pusht/fresh_iid/manifest.json",
+  "simulator": "data/physical-world-release",
+  "workers": 8
+}

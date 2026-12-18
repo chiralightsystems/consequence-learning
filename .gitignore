@@ -1,0 +1,25 @@
+# Local data, simulator checkouts, runs and model payloads
+/data/
+/runs/
+*.pt
+*.pth
+*.safetensors
+*.npz
+*.npy
+*.partial
+*.log
+.env
+.env.*
+.venv*/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+*.aux
+*.out
+*.fls
+*.fdb_latexmk
+.DS_Store

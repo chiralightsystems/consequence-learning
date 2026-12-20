@@ -135,10 +135,17 @@ The first push reveals how the block responds~\cite{bohg}. A controller that rel
 on recent commands~\cite{wen} may miss the need for a correction when the block
 moves beyond the states seen in demonstrations~\cite{ross,mandlekar}.
 
-We call the joint prediction of a command and the next observation from a shared
-state \emph{consequence learning}. Our Push-T experiment asks what forecasting
-adds to imitation. We then compare how often the controller and visual planners
-reach their goals and how quickly each can respond to a new observation.
+Schmidhuber~\cite{world1990} proposed coupling a controller to a recurrent world
+model that learns from the sensory consequences of actions. In their work on
+\emph{predictability maximization} (PMAX), Schmidhuber and Prelinger~\cite{pmax}
+sought representations that preserve as much detail as predictability allows.
+
+We extend this principle to closed-loop control. A useful representation must
+help the controller anticipate the block's motion and choose its next push.
+In \emph{consequence learning}, we use the joint prediction of demonstrated
+actions and their measured consequences as the objective for learning that
+shared representation. We test what forecasting adds to imitation and compare
+task success and response time with visual planners.
 
 \clearpage
 \section{Related work}
@@ -1234,11 +1241,17 @@ conditioning forecasts on the executed command in every rollout and imitating
 actions and STOP only on verified demonstrations.
 
 \section{Conclusion}
-Predicting measured outcomes improved Push-T control at a fixed training budget.
-The same design reached all 50 Cube-Single goals with full-frame and telemetry
-targets. In both tasks, the action and prediction losses trained the visual features
-directly, without a separate objective for matching embeddings. Every rollout,
-including a failed attempt, supplies new prediction targets without RLHF.
+Control gives predictability maximization~\cite{pmax} a practical criterion
+for deciding which features are worth learning. In Fig.~\ref{fig:torque},
+a clockwise turn may call for a different correction than a counterclockwise
+one. The environment supplies the forecast targets, and the action loss
+rewards distinctions that guide the next push.
+
+At 5,120 updates, adding next-frame prediction increased the number of Push-T
+goals reached from 50 to 137 out of 150. The same design reached all 50
+Cube-Single goals. Both policies learned visual features without a separate
+embedding objective. Even failed rollouts supply new prediction targets
+without RLHF.
 
 \begin{center}
 \itshape Predict the consequences of pixels, and the embeddings will follow.
@@ -1246,8 +1259,8 @@ including a failed attempt, supplies new prediction targets without RLHF.
 \clearpage
 
 \renewcommand{\bibsection}{\section*{References}}
-\setlength{\bibsep}{.8pt}
-\renewcommand{\bibfont}{\fontsize{9}{10}\selectfont}
+\setlength{\bibsep}{.1pt}
+\renewcommand{\bibfont}{\fontsize{9}{9.85}\selectfont}
 \begin{thebibliography}{99}
 \bibitem{ibc} Florence et al. (2021). \preprint{2109.00137}{Implicit Behavioral Cloning}.
 \bibitem{chi} Chi et al. (2023). \preprint{2303.04137}{Diffusion Policy: Visuomotor Policy Learning via Action Diffusion}. \href{https://github.com/real-stanford/diffusion_policy/blob/main/diffusion_policy/env/pusht/pusht_env.py}{\textcolor{Sea}{Simulator}}.
@@ -1256,6 +1269,8 @@ including a failed attempt, supplies new prediction targets without RLHF.
 \bibitem{wen} Wen et al. (2020). \source{https://papers.neurips.cc/paper_files/paper/2020/hash/1b113258af3968aaf3969ca67e744ff8-Abstract.html}{Fighting Copycat Agents in Behavioral Cloning from Observation Histories}.
 \bibitem{ross} Ross et al. (2011). \source{https://proceedings.mlr.press/v15/ross11a.html}{A Reduction of Imitation Learning and Structured Prediction to No-Regret Online Learning}.
 \bibitem{mandlekar} Mandlekar et al. (2022). \source{https://proceedings.mlr.press/v164/mandlekar22a.html}{What Matters in Learning from Offline Human Demonstrations for Robot Manipulation}.
+\bibitem{world1990} J. Schmidhuber (1990). \source{https://people.idsia.ch/~juergen/FKI-126-90ocr.pdf}{Making the World Differentiable: On Using Self-Supervised Fully Recurrent Neural Networks for Dynamic Reinforcement Learning and Planning in Non-Stationary Environments}. FKI-126-90 (rev.), TU M\"unchen.
+\bibitem{pmax} J. Schmidhuber and D. Prelinger (1992). \source{https://people.idsia.ch/~juergen/predmax1992.pdf}{Discovering Predictable Classifications}. CU-CS-626-92, University of Colorado Boulder. \href{https://doi.org/10.1162/neco.1993.5.4.625}{\textit{Neural Computation} 5(4), 625--635 (1993)}.
 \bibitem{pushnet} Juekun Li et al. (2018). \source{https://roboticsproceedings.org/rss14/p24.html}{Push-Net: Deep Planar Pushing for Objects with Unknown Physical Properties}.
 \bibitem{finn} Finn et al. (2016). \preprint{1605.07157}{Unsupervised Learning for Physical Interaction through Video Prediction}.
 \bibitem{ebert} Ebert et al. (2018). \preprint{1812.00568}{Visual Foresight: Model-Based Deep Reinforcement Learning for Vision-Based Robotic Control}.
